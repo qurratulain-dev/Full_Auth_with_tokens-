@@ -10,5 +10,9 @@ class AuthToken extends Model
         'user_id', 'access_token', 'refresh_token',
         'access_expires_at', 'refresh_expires_at'
     ];
-    
+    public function user()
+{
+    return $this->belongsTo(User::class);
+}
+
 }

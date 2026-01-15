@@ -47,4 +47,9 @@ class User extends Authenticatable  implements MustVerifyEmail
             'password' => 'hashed',
         ];
     }
+    public function tokens()
+{
+    return $this->hasMany(AuthToken::class);
+}
+
 }

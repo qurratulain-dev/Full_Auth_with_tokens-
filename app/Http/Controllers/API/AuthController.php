@@ -74,10 +74,14 @@ class AuthController extends Controller
     //  SESSION SECURITY
     // Auth::login($user);
     // $request->session()->regenerate();
-
+    
     // TOKEN GENERATION
     $accessToken  = bin2hex(random_bytes(32));
     $refreshToken = bin2hex(random_bytes(32));
+    // ..............delte old tokens
+       AuthToken::where('user_id', $user->id)
+             ->where('refresh_expires_at', '<=', Carbon::now())
+             ->delete();
         
         AuthToken::create([
             'user_id'             => $user->id,
@@ -85,7 +89,7 @@ class AuthController extends Controller
             'refresh_token'       => $refreshToken,
             // 'access_token'        => hash('sha256', $accessToken),
            // 'refresh_token'       => hash('sha256', $refreshToken),
-            'access_expires_at'   => Carbon::now()->addMinutes(15),
+            'access_expires_at'   => Carbon::now()->addMinutes(2),
             'refresh_expires_at'  => Carbon::now()->addDays(7),
         ]);
 
@@ -121,9 +125,10 @@ class AuthController extends Controller
         ], 401);
     }
      // $hashedRefresh = hash('sha256', $refreshToken);
-      $authToken = AuthToken::where('refresh_token', $refreshToken)
-        ->where('refresh_expires_at', '>', Carbon::now())
-        ->first();
+       // HIGHLIGHT: Fetch refresh token that is still valid
+        $authToken = AuthToken::where('refresh_token', $refreshToken)
+            ->where('refresh_expires_at', '>', Carbon::now())
+            ->first();
 
     if (!$authToken) {
         return response()->json(['message' => 'Invalid refresh token'], 401);
@@ -134,7 +139,7 @@ class AuthController extends Controller
     $authToken->update([
         'access_token'        =>  $newAccessToken,
         // 'access_token' => hash('sha256', $newAccessToken),
-        'access_expires_at' => Carbon::now()->addMinutes(15),
+        'access_expires_at' => Carbon::now()->addMinutes(2),
     ]);
 
     return response()->json([
@@ -147,6 +152,7 @@ class AuthController extends Controller
   public function logout(Request $request)
 {
     $token = $request->bearerToken();
+
   if($token){
         // $hashed = hash('sha256', $token);
     AuthToken::where('access_token', $token)->delete();

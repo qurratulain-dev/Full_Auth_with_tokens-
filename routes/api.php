@@ -3,21 +3,19 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\AuthController;
-// use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use App\Models\User;
-// use Illuminate\Support\Facades\Hash;
 use App\Http\Controllers\API\AdminController;
 use App\Http\Controllers\API\UserController;
 use App\Http\Middleware\VerifyAccessToken;
 use App\Http\Middleware\RoleMiddleware;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
-
+// ---------------- PUBLIC ROUTES ----------------
 Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/refresh-token', [AuthController::class, 'refreshToken']);
+Route::post('/logout', [AuthController::class, 'logout']);
 
-
+// ---------------- EMAIL VERIFICATION ----------------
 Route::get('/email/verify/{id}/{hash}', function (Request $request, $id, $hash) {
 
     $user = User::findOrFail($id);
@@ -42,17 +40,21 @@ Route::get('/email/verify/{id}/{hash}', function (Request $request, $id, $hash) 
     ]);
 
 })->middleware(['signed'])->name('verification.verify');
-Route::post('/login', [AuthController::class, 'login']);
 
-Route::middleware([VerifyAccessToken::class])->group(function () {
+// ---------------- PROTECTED USER ROUTES ----------------
+Route::middleware([VerifyAccessToken::class])->group(function() {
+
+    // Token validation route
+    Route::get('/validate-token', function() {
+        return response()->json(['message' => 'Token valid']);
+    });
+
+    // Example user route
     Route::get('/users', [UserController::class, 'index']);
+    Route::get('/user-profile', [UserController::class, 'profile']); 
 });
 
-Route::middleware([VerifyAccessToken::class, RoleMiddleware::class.':admin'])->group(function () {
+// ---------------- PROTECTED ADMIN ROUTES ----------------
+Route::middleware([VerifyAccessToken::class, 'role:admin'])->group(function () {
     Route::get('/admin', [AdminController::class, 'dashboard']);
 });
-Route::post('/refresh-token', [AuthController::class, 'refresh-token']);
-Route::post('/logout', [AuthController::class, 'logout'])
-      ->middleware('access.token');
-
-
